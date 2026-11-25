@@ -253,11 +253,42 @@ conjuntos = {
     "lunas": (StandardScaler().fit_transform(make_moons(n_samples=300, noise=0.06, random_state=0)[0]), 2, 0.3),
     "circulos": (StandardScaler().fit_transform(make_circles(n_samples=300, factor=0.45, noise=0.05, random_state=0)[0]), 2, 0.3),
 }
+
+
+def regiones(mu, caja):
+    """Región de cada centroide (celda de Voronoi) recortada al rectángulo caja = (x0, x1, y0, y1)."""
+    x0, x1, y0, y1 = caja
+    celdas = []
+    for i, m in enumerate(mu):
+        poli = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+        for j, o in enumerate(mu):
+            if i == j:
+                continue
+            # puntos más cerca de m que de o: a·p <= b
+            a, b = o - m, (o @ o - m @ m) / 2
+            nuevo_poli = []
+            for p, q in zip(poli, poli[1:] + poli[:1]):
+                fp, fq = a @ p - b, a @ q - b
+                if fp <= 0:
+                    nuevo_poli.append(p)
+                if fp * fq < 0:
+                    t = fp / (fp - fq)
+                    nuevo_poli.append(tuple(np.array(p) + t * (np.array(q) - np.array(p))))
+            poli = nuevo_poli
+        celdas.append(poli)
+    return celdas
+
+
 comparacion = {}
 for nombre, (Xs, k, eps) in conjuntos.items():
+    Xs = np.round(Xs, 3)  # como queda en el json, para que la caja coincida con la del panel
+    km = KMeans(n_clusters=k, n_init=10, random_state=0).fit(Xs)
+    margen = 0.05 * (Xs.max(axis=0) - Xs.min(axis=0))  # los mismos límites que limites(X, margen: 0.05)
+    lo, hi = Xs.min(axis=0) - margen, Xs.max(axis=0) + margen
     comparacion[nombre] = {
         "X": Xs,
-        "kmeans": KMeans(n_clusters=k, n_init=10, random_state=0).fit_predict(Xs),
+        "kmeans": km.labels_,
+        "kmeans_regiones": regiones(km.cluster_centers_, (lo[0], hi[0], lo[1], hi[1])),
         "dbscan": DBSCAN(eps=eps, min_samples=5).fit_predict(Xs),
         "single": AgglomerativeClustering(n_clusters=k, linkage="single").fit_predict(Xs),
     }

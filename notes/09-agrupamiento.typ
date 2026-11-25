@@ -112,7 +112,7 @@ En esta clase se ve el problema más común de este tipo: el agrupamiento (clust
 
 - *Segmentar clientes.* Una tienda agrupa a sus clientes según lo que compran, para diseñar una campaña distinta para cada grupo.
 - *Agrupar documentos.* Un sitio de noticias junta las noticias que hablan del mismo tema.
-- *Reducir los colores de una foto.* Se agrupan los colores de los píxeles y cada píxel se reemplaza por el color de su grupo. Se hace en la sección 1.7.
+- *Reducir los colores de una foto.* Se agrupan los colores de los píxeles y cada píxel se reemplaza por el color de su grupo.
 
 #prof[Preguntar: ¿qué otros datos agruparían sin tener etiquetas? Pedir dos o tres ejemplos.]
 
@@ -152,11 +152,11 @@ La @fig-pasos muestra el algoritmo con $k = 3$. Los centroides empiezan en lugar
   + Calcular $J = sum_i (x^((i)) - mu_(c^((i))))^2$ después de mover los centroides en cada iteración. ¿Qué pasa con $J$?
 ]
 
-#prof[Solución. Iteración 1: grupos {1} y {2, 4, 7, 8, 10}; $mu = (1, 6.2)$; $J = 40.8$. Iteración 2: {1, 2} y {4, 7, 8, 10}; $mu = (1.5, 7.25)$; $J = 19.25$. Iteración 3: {1, 2, 4} y {7, 8, 10}; $mu = (2.33, 8.33)$; $J = 9.33$. Iteración 4: nada cambia. $J$ baja en cada iteración: es la idea de la sección 1.3.]
+#prof[Solución. Iteración 1: grupos {1} y {2, 4, 7, 8, 10}; $mu = (1, 6.2)$; $J = 40.8$. Iteración 2: {1, 2} y {4, 7, 8, 10}; $mu = (1.5, 7.25)$; $J = 19.25$. Iteración 3: {1, 2, 4} y {7, 8, 10}; $mu = (2.33, 8.33)$; $J = 9.33$. Iteración 4: nada cambia. $J$ baja en cada iteración.]
 
 == La distorsión y la convergencia
 
-¿Cómo se sabe que el algoritmo termina? Se define la distorsión:
+Para determinar cuando termina el algoritmo, se define la distorsión:
 
 $
   J(c, mu) = sum_(i=1)^n norm(x^((i)) - mu_(c^((i))))^2.
@@ -164,8 +164,8 @@ $
 
 $J$ es la suma de las distancias al cuadrado de cada ejemplo a su centroide. Un $J$ pequeño significa grupos compactos. Los dos pasos de K-means reducen $J$ (o la mantienen igual):
 
-- *Asignar* deja fijos los centroides y le da a cada ejemplo el centroide más cercano. Cada término de la suma queda igual o más pequeño.
-- *Mover* deja fijos los grupos y pone cada centroide en el promedio de su grupo. El promedio es el punto que minimiza la suma de las distancias al cuadrado a un conjunto de puntos (es lo mismo que pasa en regresión lineal con un modelo constante), así que $J$ tampoco aumenta.
+- Asignar deja fijos los centroides y le da a cada ejemplo el centroide más cercano. Cada término de la suma queda igual o más pequeño.
+- Mover deja fijos los grupos y pone cada centroide en el promedio de su grupo. El promedio es el punto que minimiza la suma de las distancias al cuadrado a un conjunto de puntos (es lo mismo que pasa en regresión lineal con un modelo constante), así que $J$ tampoco aumenta.
 
 Como $J$ nunca aumenta, y solo hay un número finito de formas de repartir los ejemplos en $k$ grupos, el algoritmo termina. En la @fig-pasos, $J$ pasa de #num(d.pasos.J.at(0)) a #num(d.pasos.J.last()).
 
@@ -236,7 +236,7 @@ Para escoger $k$, se corre K-means con varios valores y se comparan $J$ y la sil
 #codigo("elegir_k")
 #salida("elegir_k")
 
-Una consideración importante es que K-means usa distancias, así que una feature con números grandes domina a las demás. La @fig-escala muestra clientes descritos por su edad (en años) y su ingreso (en dólares al año). Hay dos grupos claros por edad, pero las diferencias de ingreso son de miles de dólares y las de edad, de unos pocos años, así que K-means sin estandarizar los separa por ingreso. Por eso, antes de agrupar, se estandariza cada feature (restar su media y dividir entre su desviación estándar) con `StandardScaler`, como en las clases anteriores.
+*Sobre la estandarización*. K-means opera sobre distancias, así que una feature con números grandes domina a las demás. La @fig-escala muestra clientes descritos por su edad (en años) y su ingreso (en dólares al año). Hay dos grupos claros por edad, pero las diferencias de ingreso son de miles de dólares y las de edad, de unos pocos años, así que K-means sin estandarizar los separa por ingreso. Por eso, antes de agrupar, se estandariza cada feature.
 
 #figure(
   caption: [Clientes con dos features: la edad y el ingreso. Sin estandarizar, K-means separa por ingreso, que tiene números mucho más grandes. Estandarizando, encuentra los dos grupos de edad.],
@@ -355,7 +355,7 @@ DBSCAN usa un solo `eps` para todos los datos, así que tiene problemas cuando l
 
 == Unir los grupos más cercanos
 
-El *agrupamiento jerárquico aglomerativo* construye los grupos de abajo hacia arriba:
+El agrupamiento jerárquico aglomerativo construye los grupos de abajo hacia arriba:
 
 + Empezar con cada ejemplo en su propio grupo: $n$ grupos.
 + Unir los dos grupos más cercanos.
@@ -407,21 +407,13 @@ K-means es un método *particional*: divide el espacio en $k$ regiones, una por 
   columns: 4,
   align: (left, left, left, left),
   table.header([], [K-means], [DBSCAN], [Jerárquico]),
-  [Hay que dar], [$k$], [`eps` y `min_samples`], [$k$, o dónde cortar],
+  [Hiperparámetros], [$k$], [`eps` y `min_samples`], [$k$, o dónde cortar],
   [Forma de los grupos], [redondos, de tamaño parecido], [cualquiera], [depende del enlace],
   [Ruido], [no: todo va a un grupo], [sí], [no],
-  [Muchos datos], [rápido], [rápido], [lento],
-  [Además da], [los centroides], [qué puntos son ruido], [el dendrograma],
+  [Datos adicionales], [centroides], [puntos de ruido], [dendrograma],
 ))
 
-En la práctica, no hay un método mejor que los demás. Conviene empezar con K-means, que es rápido y fácil de interpretar, graficar los resultados (o mirar la silueta) y probar DBSCAN o el jerárquico si los grupos no parecen redondos o hay valores atípicos.
+En la práctica, no hay un método mejor que los demás. Conviene empezar con K-means, que es rápido y fácil de interpretar, graficar los resultados (o mirar la silueta) y probar DBSCAN o jerárquico si los grupos no parecen redondos o hay valores atípicos.
 
 #prof[Lab, Parte 3 (2:35–2:55): los tres algoritmos sobre los mismos datos.]
 
-= Resumen
-
-- En el *aprendizaje no supervisado* no hay etiquetas. El *agrupamiento* divide los datos en grupos de ejemplos parecidos.
-- *K-means* repite dos pasos: asignar cada ejemplo a su centroide más cercano y mover cada centroide al promedio de su grupo. Cada paso baja la distorsión $J$, así que el algoritmo termina, pero puede quedarse en un mínimo local. Por eso se repite con varias inicializaciones (`n_init`) y se usa k-means++.
-- Para escoger $k$ se usan el *método del codo* y la *silueta*. Antes de agrupar hay que estandarizar las features.
-- *DBSCAN* define los grupos como regiones densas: con `eps` y `min_samples`, cada punto es núcleo, frontera o ruido. Encuentra grupos de cualquier forma y no necesita $k$, pero depende mucho de `eps` y falla con densidades distintas.
-- El *agrupamiento jerárquico* une los grupos más cercanos, uno a la vez, y el resultado es un dendrograma que se corta para obtener grupos. El *enlace* decide qué es estar cerca: single encuentra grupos de cualquier forma y Ward se parece a K-means.

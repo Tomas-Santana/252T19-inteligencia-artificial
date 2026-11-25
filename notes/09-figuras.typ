@@ -475,7 +475,16 @@
     ..conjuntos
       .map(nombre => algoritmos.map(((alg, _)) => {
         let X = c.at(nombre).X
-        panel(X, { puntos(X, c: c.at(nombre).at(alg), tam: 0.05) }, size: size, lim: limites(X, margen: 0.05))
+        let fondo = if alg == "kmeans" {
+          // las regiones de K-means: cada punto del espacio va al centroide más cercano
+          plot.annotate({
+            import cetz.draw: *
+            for (j, poli) in c.at(nombre).kmeans_regiones.enumerate() {
+              line(..poli, close: true, fill: colores.at(calc.rem(j, 4)).transparentize(82%), stroke: none)
+            }
+          })
+        }
+        panel(X, { fondo; puntos(X, c: c.at(nombre).at(alg), tam: 0.05) }, size: size, lim: limites(X, margen: 0.05))
       }))
       .flatten(),
   )
